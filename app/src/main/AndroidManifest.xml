@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <queries>
+        <package android:name="com.makmirza.fontpack.thuluth" />
+    </queries>
+
+    <application
+        android:name=".MakmirzaAddonApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.TasbeehBlackActivity"
+            android:exported="true"
+            android:launchMode="singleTop" />
+
+        <receiver android:name=".widgets.SwissWatchWidgetProvider" android:exported="true" android:label="Makmirza Swiss Watch">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/swiss_watch_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.Weather3DWidgetProvider" android:exported="true" android:label="Makmirza 3D Weather &amp; Moon">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/weather_3d_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.PrayerQiblahWidgetProvider" android:exported="true" android:label="Makmirza Prayer &amp; Qiblah">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_qiblah_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.QuranWidgetProvider" android:exported="true" android:label="Makmirza Quran Khatmah &amp; Hifz">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.makmirza.addon.QURAN_PLUS_1" />
+                <action android:name="com.makmirza.addon.QURAN_SESSION_DONE" />
+                <action android:name="com.makmirza.addon.QURAN_SWITCH_SLOT" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quran_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.SchoolHolidayWidgetProvider" android:exported="true" android:label="Makmirza Saudi School Holidays">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/school_pod_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.IslamicHolidayWidgetProvider" android:exported="true" android:label="Makmirza Islamic Holidays">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/islamic_pod_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.TasbeehWidgetProvider" android:exported="true" android:label="Makmirza Smart Tasbeeh">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasbeeh_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.AthkarWidgetProvider" android:exported="true" android:label="Makmirza Morning &amp; Evening Athkar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.makmirza.addon.ATHKAR_TAP_COUNT" />
+                <action android:name="com.makmirza.addon.ATHKAR_PREV" />
+                <action android:name="com.makmirza.addon.ATHKAR_NEXT" />
+                <action android:name="com.makmirza.addon.ATHKAR_TOGGLE_PERIOD" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/athkar_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.NightSolarWidgetProvider" android:exported="true" android:label="Makmirza Night Thirds &amp; Tahajjud">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/night_solar_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.FastingWidgetProvider" android:exported="true" android:label="Makmirza Fasting Chrono-Ring">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.makmirza.addon.FASTING_TOGGLE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fasting_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.WisdomWidgetProvider" android:exported="true" android:label="Makmirza Arabic Ayah &amp; Wisdom">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.makmirza.addon.WISDOM_PREV" />
+                <action android:name="com.makmirza.addon.WISDOM_NEXT" />
+                <action android:name="com.makmirza.addon.WISDOM_BOOKMARK" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/wisdom_info" />
+        </receiver>
+
+        <receiver android:name=".widgets.TelemetryWidgetProvider" android:exported="true" android:label="Makmirza Telemetry Analog Gauges">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.makmirza.addon.TELEMETRY_TOGGLE_TORCH" />
+                <action android:name="com.makmirza.addon.TELEMETRY_CLEAN_STORAGE" />
+                <action android:name="com.makmirza.addon.TELEMETRY_CLEAN_RAM" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/telemetry_info" />
+        </receiver>
+
+        <receiver android:name=".receivers.QuranReminderReceiver" android:exported="false" />
+
+        <receiver android:name=".receivers.SystemEventReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".receivers.PrayerTransitionReceiver" android:exported="false" />
+    </application>
+</manifest>

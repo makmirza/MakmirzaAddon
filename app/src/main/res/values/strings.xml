@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">MakmirzaAddon</string>
+    <string name="widget_watch_desc">Luxury Swiss Chronometer Analog Watch</string>
+    <string name="widget_weather_desc">3D Animated Weather &amp; Lunar Phases</string>
+    <string name="widget_prayer_desc">Salah Times, Live Countdown &amp; Qiblah Bearing</string>
+    <string name="widget_school_desc">Saudi School Holidays Countdown Pod</string>
+    <string name="widget_islamic_desc">Islamic Holidays Countdown Pod</string>
+    <string name="widget_tasbeeh_desc">Smart Tasbeeh &amp; Zikr OLED Counter</string>
+    <string name="widget_night_solar_desc">Night Thirds, Tahajjud &amp; Solar Ephemeris Strip</string>
+    <string name="widget_athkar_desc">Interactive Morning &amp; Evening Athkar Glass Card</string>
+    <string name="widget_fasting_desc">Fasting Chrono-Ring (16:8, OMAD &amp; Sunnah)</string>
+    <string name="widget_world_clock_desc">GMT Dual-City World Clock Glass Card</string>
+    <string name="widget_notes_desc">Privacy-Blurred AES-256 Encrypted Quick Notes</string>
+    <string name="widget_focus_desc">Swiss Chronograph Focus Timer (15/25/45/60m)</string>
+    <string name="widget_wisdom_desc">Daily Thuluth Ayah &amp; Classical Wisdom Pod</string>
+    <string name="widget_telemetry_desc">Swiss Analog Device Telemetry Gauges &amp; Torch</string>
+    <string name="widget_quran_desc">Quran Khatmah (1 &amp; 2), 10 Qiraat &amp; Hifz Tracker</string>
+</resources>

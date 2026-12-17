@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_fasting_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_prayer_3d_box_smoked"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="9dp">
+
+    <TextView
+        android:id="@+id/tv_fasting_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="⏱ FASTING 16:8"
+        android:textColor="#FFFFE082"
+        android:textSize="10.5sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="3dp">
+
+        <ImageView
+            android:id="@+id/iv_fasting_ring"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/widget_fasting_desc" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <Chronometer
+                android:id="@+id/chrono_fasting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16.5sp"
+                android:textStyle="bold"
+                android:shadowColor="#AA000000"
+                android:shadowDy="1"
+                android:shadowRadius="3" />
+
+            <TextView
+                android:id="@+id/tv_fasting_idle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="READY"
+                android:textColor="#FF7DD3FC"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_fasting_pct"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0% • 16h"
+                android:textColor="#FFCBD5E1"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/btn_fasting_toggle"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:background="@drawable/bg_prayer_tile_3d_active"
+        android:gravity="center"
+        android:text="Start Fast"
+        android:textColor="#FFFFFFFF"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+</LinearLayout>

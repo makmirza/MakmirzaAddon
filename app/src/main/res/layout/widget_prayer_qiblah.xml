@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_prayer_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_prayer_3d_box_smoked"
+    android:orientation="vertical"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="10dp">
+
+    <!-- Row 1 (22%): City Location + 3D Qiblah Pill -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.22"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tv_prayer_city"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="📍 Jeddah"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:shadowColor="#CC000000"
+            android:shadowDy="1.5"
+            android:shadowRadius="3"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/tv_qibla_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_qibla_gold_pill"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="🕋 118° • 72 km"
+            android:textColor="#FFFFE699"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <!-- Row 2 (32%): Raised 3D Frosted Hero Bar (4-Phase Countdown / Adhan / Iqamah Banner) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.32"
+        android:layout_marginTop="5dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_prayer_hero_3d"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tv_next_prayer_label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Next Prayer: Maghrib"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:shadowColor="#CC000000"
+            android:shadowDy="1.5"
+            android:shadowRadius="3"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <Chronometer
+            android:id="@+id/chrono_next_prayer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFDF6B"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:shadowColor="#CC000000"
+            android:shadowDy="2"
+            android:shadowRadius="4" />
+
+        <TextView
+            android:id="@+id/tv_phase_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="@drawable/bg_prayer_pill"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:text="🕌 الآن"
+            android:textColor="#FF34D399"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <!-- Row 3 (46%): 5 Full-Height 3D Glass Keycaps -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.46"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <LinearLayout
+            android:id="@+id/col_fajr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_prayer_tile_3d"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="2dp">
+            <TextView android:id="@+id/lbl_fajr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fajr" android:textColor="#FFD8E2EF" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/tv_fajr_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="5:14" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_dhuhr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_prayer_tile_3d"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="2dp">
+            <TextView android:id="@+id/lbl_dhuhr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dhuhr" android:textColor="#FFD8E2EF" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/tv_dhuhr_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="12:15" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_asr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_prayer_tile_3d"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="2dp">
+            <TextView android:id="@+id/lbl_asr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Asr" android:textColor="#FFD8E2EF" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/tv_asr_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="3:22" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_maghrib"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_prayer_tile_3d"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="2dp">
+            <TextView android:id="@+id/lbl_maghrib" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#FFD8E2EF" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/tv_maghrib_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="5:43" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_isha"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_prayer_tile_3d"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="2dp">
+            <TextView android:id="@+id/lbl_isha" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isha" android:textColor="#FFD8E2EF" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/tv_isha_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="7:13" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

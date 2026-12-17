@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="360dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Subtle shadow -->
+    <path
+        android:strokeColor="#48000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M101.0,122.0 L101.0,23.5" />
+    <!-- Sweeping second needle -->
+    <path
+        android:strokeColor="#FFD4AF37"
+        android:strokeWidth="1.35"
+        android:strokeLineCap="round"
+        android:pathData="M100,120.7 L100,22.0" />
+    <!-- Tail counterweight dot -->
+    <path
+        android:fillColor="#FFD4AF37"
+        android:pathData="M97.5,115.0 a2.5,2.5 0 1,0 5.0,0 a2.5,2.5 0 1,0 -5.0,0" />
+    <!-- 3-layer center pinion cap -->
+    <path
+        android:fillColor="#FFE5EAF2"
+        android:pathData="M95.8,100 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" />
+    <path
+        android:fillColor="#FFD4AF37"
+        android:pathData="M97.7,100 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0" />
+    <path
+        android:fillColor="#FF0A0C10"
+        android:pathData="M99.0,100 a1.0,1.0 0 1,0 2.0,0 a1.0,1.0 0 1,0 -2.0,0" />
+</vector>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">MakmirzaAddon</string>
+    <string name="widget_watch_desc">ساعة سويسرية فاخرة كرونوميتر</string>
+    <string name="widget_weather_desc">طقس ثلاثي الأبعاد وأطوار القمر</string>
+    <string name="widget_prayer_desc">مواقيت الصلاة والعد التنازلي والقبلة</string>
+    <string name="widget_school_desc">العد التنازلي لإجازات المدارس السعودية</string>
+    <string name="widget_islamic_desc">العد التنازلي للمناسبات الإسلامية</string>
+    <string name="widget_tasbeeh_desc">المسبحة الذكية وعدّاد الذكر</string>
+    <string name="widget_night_solar_desc">أثلاث الليل والتهجد والضحى والزوال</string>
+    <string name="widget_athkar_desc">أذكار الصباح والمساء التفاعلية</string>
+    <string name="widget_fasting_desc">حلقة الصيام المتقطع وصيام السنة</string>
+    <string name="widget_world_clock_desc">ساعة العالم وتوقيت المدن الدولية</string>
+    <string name="widget_notes_desc">ملاحظات سريعة مشفّرة ومخفية بخصوصية تامة</string>
+    <string name="widget_focus_desc">مؤقت التركيز السويسري (١٥/٢٥/٤٥/٦٠ دقيقة)</string>
+    <string name="widget_wisdom_desc">آية وحكمة يومية بخط الثلث</string>
+    <string name="widget_telemetry_desc">عدادات أداء الجهاز السويسرية والكشاف</string>
+    <string name="widget_quran_desc">ختمة القرآن (١ و ٢) والقراءات العشر والحفظ</string>
+</resources>
