@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
@@ -34,7 +33,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,11 +58,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.makmirza.addon.data.AddonPrefsRepository
 import com.makmirza.addon.data.AddonSettings
-import com.makmirza.addon.engines.OtaReleaseInfo
 import com.makmirza.addon.engines.OtaUpdateManager
 import com.makmirza.addon.renderers.ThuluthFontLoader
 import com.makmirza.addon.workers.WidgetRefreshWorker
 import kotlinx.coroutines.launch
+
+private const val GITHUB_OTA_MANIFEST_URL =
+    "https://raw.githubusercontent.com/YOUR_GITHUB_USER/MakmirzaAddon/main/ota.json"
 
 private fun readFontCreditLine(context: Context): String? {
     val candidates = listOf("fonts/Cortoba-GPL.txt", "fonts/OFL.txt")
@@ -110,7 +110,10 @@ fun AboutTab(settings: AddonSettings) {
     val fontHeaderLine = remember(context) { readFontCreditLine(context) }
     val personalPackActive = remember(context) { ThuluthFontLoader.isPersonalPackActive(context) }
 
-    var otaInput by remember(settings.otaManifestUrl) { mutableStateOf(settings.otaManifestUrl) }
+    val effectiveManifestUrl = remember(settings.otaManifestUrl) {
+        settings.otaManifestUrl.trim().ifBlank { GITHUB_OTA_MANIFEST_URL }
+    }
+
     var autoCheck by remember(context) { mutableStateOf(OtaUpdateManager.isAutoCheckEnabled(context)) }
     var checking by remember { mutableStateOf(false) }
     var otaStatus by remember { mutableStateOf<String?>(null) }
@@ -118,7 +121,10 @@ fun AboutTab(settings: AddonSettings) {
         mutableStateOf(OtaUpdateManager.getPendingRelease(context, currentVersionCode))
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(effectiveManifestUrl) {
+        if (settings.otaManifestUrl.isBlank()) {
+            AddonPrefsRepository.setOtaManifestUrl(context, GITHUB_OTA_MANIFEST_URL)
+        }
         OtaUpdateManager.syncPeriodicWork(context, autoCheck)
     }
 
@@ -347,7 +353,7 @@ fun AboutTab(settings: AddonSettings) {
         )
     }
 
-    // 4. Full OTA Update Card (Manual Check + Automatic Background Check + Direct APK Download & Install)
+    // 4. Streamlined OTA Update Card (GitHub Source, Auto/Manual Check & One-Tap Install)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -394,81 +400,39 @@ fun AboutTab(settings: AddonSettings) {
             )
         }
 
-        OutlinedTextField(
-            value = otaInput,
-            onValueChange = { otaInput = it },
-            label = { Text(if (settings.isArabic) "رابط ملف ota.json أو رابط APK المباشر" else "OTA Manifest JSON or Direct APK URL") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    scope.launch {
-                        AddonPrefsRepository.setOtaManifestUrl(context, otaInput)
-                        Toast.makeText(context, if (settings.isArabic) "تم حفظ رابط التحديث" else "OTA link saved", Toast.LENGTH_SHORT).show()
+        Button(
+            onClick = {
+                scope.launch {
+                    checking = true
+                    otaStatus = null
+                    val info = OtaUpdateManager.fetchManifest(effectiveManifestUrl)
+                    checking = false
+                    if (info == null) {
+                        otaStatus = if (settings.isArabic) "تعذّر الوصول لملف التحديث على GitHub حالياً"
+                                    else "Could not reach GitHub release manifest right now"
+                    } else if (info.versionCode > currentVersionCode) {
+                        foundRelease = info
+                        OtaUpdateManager.savePendingRelease(context, info)
+                        otaStatus = if (settings.isArabic) "✨ يتوفر إصدار جديد: v${info.versionName} (الحالي v$currentVersionName)"
+                                    else "✨ New release available: v${info.versionName} (current v$currentVersionName)"
+                    } else {
+                        foundRelease = null
+                        OtaUpdateManager.savePendingRelease(context, null)
+                        otaStatus = if (settings.isArabic) "✓ تطبيقك محدّث إلى آخر إصدار (v$currentVersionName)"
+                                    else "✓ You are on the latest version (v$currentVersionName)"
                     }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0x28FFFFFF), contentColor = Color.White),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(0.38f)
-            ) {
-                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(if (settings.isArabic) "حفظ" else "Save", fontSize = 12.sp)
-            }
-
-            Button(
-                onClick = {
-                    val url = otaInput.trim()
-                    if (url.isBlank()) return@Button
-                    if (url.endsWith(".apk", ignoreCase = true)) {
-                        val directRel = OtaReleaseInfo(
-                            versionCode = currentVersionCode + 1L,
-                            versionName = "latest",
-                            apkUrl = url,
-                            notesEn = "Direct APK download",
-                            notesAr = "تحميل مباشر لملف التحديث APK"
-                        )
-                        OtaUpdateManager.triggerApkDownloadAndInstall(context, directRel, settings.isArabic) { st ->
-                            otaStatus = st
-                        }
-                        return@Button
-                    }
-                    scope.launch {
-                        AddonPrefsRepository.setOtaManifestUrl(context, url)
-                        checking = true
-                        otaStatus = null
-                        val info = OtaUpdateManager.fetchManifest(url)
-                        checking = false
-                        if (info == null) {
-                            otaStatus = if (settings.isArabic) "تعذّر الوصول لملف ota.json (تأكد من الرابط ونشر الإصدار)"
-                                        else "Could not reach ota.json (check URL and published release)"
-                        } else if (info.versionCode > currentVersionCode) {
-                            foundRelease = info
-                            OtaUpdateManager.savePendingRelease(context, info)
-                            otaStatus = if (settings.isArabic) "✨ يتوفر إصدار جديد: v${info.versionName} (الحالي v$currentVersionName)"
-                                        else "✨ New release available: v${info.versionName} (current v$currentVersionName)"
-                        } else {
-                            foundRelease = null
-                            OtaUpdateManager.savePendingRelease(context, null)
-                            otaStatus = if (settings.isArabic) "✓ تطبيقك محدّث إلى آخر إصدار (v$currentVersionName)"
-                                        else "✓ You are on the latest version (v$currentVersionName)"
-                        }
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(0.62f)
-            ) {
-                if (checking) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.Black)
-                } else {
-                    Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (settings.isArabic) "فحص يدوي الآن" else "Check Update Now", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (checking) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.Black)
+            } else {
+                Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (settings.isArabic) "فحص التحديثات الآن" else "Check Update Now", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
             }
         }
 
