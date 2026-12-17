@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
@@ -38,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,52 +55,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.makmirza.addon.data.AddonPrefsRepository
 import com.makmirza.addon.data.AddonSettings
+import com.makmirza.addon.engines.OtaReleaseInfo
+import com.makmirza.addon.engines.OtaUpdateManager
 import com.makmirza.addon.renderers.ThuluthFontLoader
 import com.makmirza.addon.workers.WidgetRefreshWorker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-
-private data class OtaReleaseInfo(
-    val versionCode: Long,
-    val versionName: String,
-    val apkUrl: String,
-    val notes: String
-)
-
-private suspend fun fetchOtaManifest(urlStr: String): OtaReleaseInfo? = withContext(Dispatchers.IO) {
-    try {
-        val conn = (URL(urlStr.trim()).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8000
-            readTimeout = 8000
-            requestMethod = "GET"
-        }
-        if (conn.responseCode != 200) {
-            conn.disconnect()
-            return@withContext null
-        }
-        val body = conn.inputStream.bufferedReader().use { it.readText() }
-        conn.disconnect()
-        val obj = JSONObject(body)
-        OtaReleaseInfo(
-            versionCode = obj.optLong("versionCode", 1L),
-            versionName = obj.optString("versionName", "1.0.0"),
-            apkUrl = obj.optString("apkUrl", ""),
-            notes = obj.optString("notes", "")
-        )
-    } catch (_: Throwable) {
-        null
-    }
-}
 
 private fun readFontCreditLine(context: Context): String? {
     val candidates = listOf("fonts/Cortoba-GPL.txt", "fonts/OFL.txt")
@@ -115,9 +81,7 @@ private fun readFontCreditLine(context: Context): String? {
                     }
             }
             if (!line.isNullOrBlank()) return line.take(90)
-        } catch (_: Throwable) {
-            // Try next candidate
-        }
+        } catch (_: Throwable) { }
     }
     return null
 }
@@ -141,18 +105,22 @@ fun AboutTab(settings: AddonSettings) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
 
-    val pkgInfo = remember(context) {
-        try { context.packageManager.getPackageInfo(context.packageName, 0) } catch (_: Throwable) { null }
-    }
-    val currentVersionName = pkgInfo?.versionName ?: "1.0.0"
-    val currentVersionCode = pkgInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 1L
+    val currentVersionName = remember(context) { OtaUpdateManager.currentVersionName(context) }
+    val currentVersionCode = remember(context) { OtaUpdateManager.currentVersionCode(context) }
     val fontHeaderLine = remember(context) { readFontCreditLine(context) }
     val personalPackActive = remember(context) { ThuluthFontLoader.isPersonalPackActive(context) }
 
     var otaInput by remember(settings.otaManifestUrl) { mutableStateOf(settings.otaManifestUrl) }
+    var autoCheck by remember(context) { mutableStateOf(OtaUpdateManager.isAutoCheckEnabled(context)) }
     var checking by remember { mutableStateOf(false) }
     var otaStatus by remember { mutableStateOf<String?>(null) }
-    var foundRelease by remember { mutableStateOf<OtaReleaseInfo?>(null) }
+    var foundRelease by remember {
+        mutableStateOf(OtaUpdateManager.getPendingRelease(context, currentVersionCode))
+    }
+
+    LaunchedEffect(Unit) {
+        OtaUpdateManager.syncPeriodicWork(context, autoCheck)
+    }
 
     // 1. Always-Visible App Controls (Language, Refresh All, Live Second Hand & Battery Exemption)
     Column(
@@ -327,7 +295,7 @@ fun AboutTab(settings: AddonSettings) {
         Text("مكة المكرمة - المملكة العربية السعودية", color = Color(0xFFCBD5E1), fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 
-    // 3. About the Application Card (12 Curated Frosted-Glass Widgets + Typography Credit)
+    // 3. Expanded Bilingual About & Features Card
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -345,15 +313,15 @@ fun AboutTab(settings: AddonSettings) {
         )
         Text(
             text = if (settings.isArabic) {
-                "حزمة إضافات زجاجية متكاملة لشاشة أندرويد الرئيسية (مع تخطيط مزدوج للشاشات القابلة للطي) تضم ١٢ ويدجت دون إعلانات أو تتبع:\n" +
-                    "• الوقت والطقس: الساعة السويسرية الكرونوميتر (٤ معادن للإطار و٥ ألوان للمينا وعقرب ثوانٍ حي ونافذتي التاريخ الهجري والميلادي)، والطقس المتحرك ثلاثي الأبعاد (أمطار وثلوج وغيوم حية) مع القمر الواقعي وتوقعات ١٠ مدن، ومحوّل التاريخ الهجري والميلادي.\n" +
-                    "• القرآن والعبادة: متابع ختمة القرآن (ختمة ١ و ٢) بالقراءات العشر المتواترة (حفص عن عاصم افتراضياً) مع ٤ تذكيرات لطيفة يومية ومتابعة الحفظ خطوة بخطوة، ومواقيت الصلاة بـ ١٢ هيئة عالمية مع عدّ الإقامة وكتم الصوت التلقائي ١٥ دقيقة وتذكير الضحى وبوصلة القبلة مع زر المعايرة، والمسبحة الذكية بشاشة سوداء OLED والعدّ بأزرار الصوت، وأذكار الصباح والمساء التفاعلية، وشريط أثلاث الليل والتهجد والضحى، وبطاقة الآية والحكمة اليومية بالخط العربي.\n" +
-                    "• الإجازات والصحة والأداء: إجازات المدارس والحكومة السعودية (الغربية وبقية المملكة مع تحديث وزارة التعليم)، وكبسولة المناسبات الإسلامية، وحلقة الصيام الذكية مع متابعة شرب الماء والمكملات اليومية، وعدادات أداء الجهاز الفولاذية لتنظيف المؤقت والذاكرة بلمسة مع الكشاف، بالإضافة إلى الإحصائيات التحفيزية والنسخ الاحتياطي."
+                "حزمة إضافات زجاجية متكاملة لشاشة أندرويد الرئيسية (مع دعم العرض المزدوج للشاشات القابلة للطي) تجمع بين السرعة والأناقة والخصوصية التامة دون إعلانات أو تتبع:\n" +
+                    "• الوقت والطقس والتاريخ: الساعة السويسرية الكرونوميتر (٤ معادن للإطار و٥ ألوان للمينا وعقرب ثوانٍ حي ونافذتي التاريخ الهجري والميلادي)، والطقس المتحرك ثلاثي الأبعاد (أمطار وثلوج وعواصف وغيوم حية داخل التطبيق وعلى الويدجت) مع أطوار القمر وجودة الهواء لـ ١٠ مدن، ومحوّل التاريخ الهجري والميلادي.\n" +
+                    "• القرآن والعبادة اليومية: متابع ختمة القرآن (ختمة ١ و ٢) بالقراءات العشر المتواترة (حفص عن عاصم افتراضياً) مع تقسيم الختمة على الأيام و٤ تذكيرات لطيفة يومياً ومتابعة الحفظ خطوة بخطوة؛ ومواقيت الصلاة بـ ١٢ هيئة عالمية مع عدّ الإقامة وكتم الصوت التلقائي ١٥ دقيقة وتذكير الضحى وبوصلة القبلة مع زر المعايرة وتحديث الموقع؛ والمسبحة الذكية بشاشة سوداء OLED والعدّ بأزرار الصوت؛ وأذكار الصباح والمساء التفاعلية؛ وشريط أثلاث الليل والتهجد والضحى؛ وبطاقة الآية والحكمة اليومية بالخط العربي.\n" +
+                    "• الإجازات والصحة والأداء والإحصائيات: إجازات المدارس والحكومة السعودية (الغربية وعموم المملكة مع تحديث وزارة التعليم)، وكبسولة المناسبات الإسلامية، وحلقة الصيام الذكية مع متابعة شرب الماء والمكملات اليومية، وعدادات أداء الجهاز الفولاذية لتنظيف المؤقت والذاكرة بلمسة مع الكشاف، بالإضافة إلى الإحصائيات التحفيزية (اليوم، الأسبوع، الشهر) والنسخ الاحتياطي والاستعادة وتحديثات التطبيق (OTA)."
             } else {
-                "A curated suite of 12 frosted-glass Android home-screen widgets (with dual-pane foldable layout support) crafted for offline speed, zero ads, and zero tracking:\n" +
+                "A curated suite of 12 frosted-glass Android home-screen widgets (with dual-pane layout support at width >= 600dp) crafted for offline speed, zero ads, and zero tracking:\n" +
                     "• Horology & Sky: Swiss Chronometer watch (4 classical bezels, 5 luxury dials, live native second hand & twin Hijri/Gregorian windows), Animated 3D Weather (live rain, snow, storms & drifting clouds) with lunar phases across 10 cities, and an offline Hijri–Gregorian Date Converter.\n" +
                     "• Quran & Worship: Dual Quran Khatmah planner (Khatmah 1 & 2) with all 10 Qira'at / 20 Riwayat (Hafs 'an Asim default), 4 gentle daily reminders & step-by-step Hifz; Prayer Times across 12 authorities with 4-phase Iqamah flow, 15m auto-vibrate, Duha alert & Qiblah compass with Calibration; Smart Tasbeeh OLED ring & volume-key counting; interactive Morning & Evening Athkar; Night Thirds & Tahajjud Strip; and Daily Arabic Calligraphy Ayah & Wisdom Pod.\n" +
-                    "• Countdowns, Wellness & Telemetry: Saudi School & Gov Holidays (Gharbiah & Whole KSA with MOE sync), Islamic Occasions Pod, Fasting Chrono-Ring synced with Hydration (+250 ml) & Supplements, Brushed-Steel Telemetry Dials with silent tap-to-clean Storage/RAM & Torch, plus Day/Week/Month Analytics & Portable JSON Backup."
+                    "• Countdowns, Wellness, Telemetry & Analytics: Saudi School & Gov Holidays (Gharbiah & Whole KSA with MOE sync), Islamic Occasions Pod, Fasting Chrono-Ring synced with Hydration (+250 ml) & Supplements, Brushed-Steel Telemetry Dials with silent tap-to-clean Storage/RAM & Torch, plus Day/Week/Month Analytics, JSON Backup/Restore & OTA Updates."
             },
             color = Color(0xFFE2E8F0),
             fontSize = 12.sp,
@@ -379,7 +347,7 @@ fun AboutTab(settings: AddonSettings) {
         )
     }
 
-    // 4. Future OTA Update Checker Card
+    // 4. Full OTA Update Card (Manual Check + Automatic Background Check + Direct APK Download & Install)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -392,17 +360,44 @@ fun AboutTab(settings: AddonSettings) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
             Text(
-                text = if (settings.isArabic) "التحديثات الهوائية (OTA Update)" else "Over-The-Air (OTA) Updates",
+                text = if (settings.isArabic) "التحديثات الهوائية (تلقائي ويدوي)" else "OTA Updates (Automatic & Manual)",
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    text = if (settings.isArabic) "فحص تلقائي يومي للإصدارات الجديدة" else "Automatic Daily Release Check",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = if (settings.isArabic) "يبحث تلقائياً في الخلفية أو يمكنك الفحص اليدوي فوراً" else "Checks automatically every 24h, or check manually anytime",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 11.sp
+                )
+            }
+            Switch(
+                checked = autoCheck,
+                onCheckedChange = { enabled ->
+                    autoCheck = enabled
+                    OtaUpdateManager.setAutoCheckEnabled(context, enabled)
+                }
+            )
+        }
+
         OutlinedTextField(
             value = otaInput,
             onValueChange = { otaInput = it },
-            label = { Text(if (settings.isArabic) "رابط ملف التحديث (JSON أو APK)" else "OTA Manifest JSON or Direct APK URL") },
+            label = { Text(if (settings.isArabic) "رابط ملف ota.json أو رابط APK المباشر" else "OTA Manifest JSON or Direct APK URL") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -417,7 +412,7 @@ fun AboutTab(settings: AddonSettings) {
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0x28FFFFFF), contentColor = Color.White),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(0.42f)
+                modifier = Modifier.weight(0.38f)
             ) {
                 Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
@@ -429,24 +424,35 @@ fun AboutTab(settings: AddonSettings) {
                     val url = otaInput.trim()
                     if (url.isBlank()) return@Button
                     if (url.endsWith(".apk", ignoreCase = true)) {
-                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Throwable) { }
+                        val directRel = OtaReleaseInfo(
+                            versionCode = currentVersionCode + 1L,
+                            versionName = "latest",
+                            apkUrl = url,
+                            notesEn = "Direct APK download",
+                            notesAr = "تحميل مباشر لملف التحديث APK"
+                        )
+                        OtaUpdateManager.triggerApkDownloadAndInstall(context, directRel, settings.isArabic) { st ->
+                            otaStatus = st
+                        }
                         return@Button
                     }
                     scope.launch {
                         AddonPrefsRepository.setOtaManifestUrl(context, url)
                         checking = true
                         otaStatus = null
-                        foundRelease = null
-                        val info = fetchOtaManifest(url)
+                        val info = OtaUpdateManager.fetchManifest(url)
                         checking = false
                         if (info == null) {
-                            otaStatus = if (settings.isArabic) "تعذّر الوصول لرابط التحديث (تأكد من رفع ملف ota.json)"
-                                        else "Could not reach OTA manifest (publish ota.json at this URL)"
+                            otaStatus = if (settings.isArabic) "تعذّر الوصول لملف ota.json (تأكد من الرابط ونشر الإصدار)"
+                                        else "Could not reach ota.json (check URL and published release)"
                         } else if (info.versionCode > currentVersionCode) {
                             foundRelease = info
-                            otaStatus = if (settings.isArabic) "تحديث جديد متوفر: v${info.versionName}"
-                                        else "New update available: v${info.versionName}"
+                            OtaUpdateManager.savePendingRelease(context, info)
+                            otaStatus = if (settings.isArabic) "✨ يتوفر إصدار جديد: v${info.versionName} (الحالي v$currentVersionName)"
+                                        else "✨ New release available: v${info.versionName} (current v$currentVersionName)"
                         } else {
+                            foundRelease = null
+                            OtaUpdateManager.savePendingRelease(context, null)
                             otaStatus = if (settings.isArabic) "✓ تطبيقك محدّث إلى آخر إصدار (v$currentVersionName)"
                                         else "✓ You are on the latest version (v$currentVersionName)"
                         }
@@ -454,14 +460,14 @@ fun AboutTab(settings: AddonSettings) {
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(0.58f)
+                modifier = Modifier.weight(0.62f)
             ) {
                 if (checking) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.Black)
                 } else {
                     Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(if (settings.isArabic) "فحص التحديث" else "Check Update", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(if (settings.isArabic) "فحص يدوي الآن" else "Check Update Now", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -471,15 +477,27 @@ fun AboutTab(settings: AddonSettings) {
         }
 
         foundRelease?.let { rel ->
-            if (rel.notes.isNotBlank()) Text(rel.notes, color = Color(0xFF94A3B8), fontSize = 11.5.sp)
+            val detailNotes = rel.localizedNotes(settings.isArabic)
+            if (detailNotes.isNotBlank()) {
+                Text(detailNotes, color = Color(0xFFE2E8F0), fontSize = 11.5.sp, lineHeight = 16.5.sp)
+            }
             if (rel.apkUrl.isNotBlank()) {
                 Button(
-                    onClick = { try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rel.apkUrl))) } catch (_: Throwable) { } },
+                    onClick = {
+                        OtaUpdateManager.triggerApkDownloadAndInstall(context, rel, settings.isArabic) { st ->
+                            otaStatus = st
+                        }
+                    },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.Black),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (settings.isArabic) "تحميل وتثبيت الإصدار v${rel.versionName}" else "Download & Install v${rel.versionName}", fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (settings.isArabic) "تحميل وتثبيت الإصدار v${rel.versionName}" else "Download & Install v${rel.versionName}",
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

@@ -2,5 +2,6 @@
   "versionCode": 1,
   "versionName": "1.0.0",
   "apkUrl": "https://github.com/makmirza/MakmirzaAddon/releases/download/v1.0.0/MakmirzaAddon-v1.0.0-signed.apk",
-  "notes": "MakmirzaAddon v1.0.0: 12 frosted-glass widgets, Quran Khatmah 1 & 2, 4-phase Prayer/Iqamah + 15m auto-vibrate, Qiblah calibration, customizable Swiss Watch, animated weather, and Day/Week/Month analytics with backup/restore."
+  "notes": "MakmirzaAddon v1.0.0: 12 frosted-glass widgets, Quran Khatmah 1 & 2 (10 Qira'at, 4 daily reminders, step-by-step Hifz), 4-phase Prayer/Iqamah flow with 15m auto-vibrate & Duha alert, Qiblah calibration, customizable Swiss Watch, animated weather, Day/Week/Month stats with backup/restore, and automatic/manual OTA updates.",
+  "notesAr": "تطبيق makmirzaAddons الإصدار v1.0.0:\n• ١٢ ويدجت زجاجية فاخرة بدون إعلانات أو تتبع مع دعم الشاشات القابلة للطي.\n• ختمة القرآن (١ و ٢) بالقراءات العشر (حفص عن عاصم افتراضياً) مع ٤ تذكيرات يومية ومتابعة الحفظ خطوة بخطوة.\n• مواقيت الصلاة بـ ١٢ هيئة مع عدّ الإقامة وكتم الصوت التلقائي ١٥ دقيقة وتذكير الضحى وبوصلة القبلة مع زر المعايرة.\n• ساعة سويسرية قابلة للتخصيص، وطقس ثلاثي الأبعاد متحرك، وصيام وماء ومكملات، وإحصائيات يومية/أسبوعية/شهرية مع نسخ احتياطي وتحديثات تلقائية أو يدوية."
 }

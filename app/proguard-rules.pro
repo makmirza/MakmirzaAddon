@@ -22,3 +22,8 @@
 
 -dontwarn java.lang.invoke.StringConcatFactory
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+
+-keep class com.makmirza.addon.workers.OtaCheckWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class com.makmirza.addon.engines.OtaUpdateManager { *; }
