@@ -20,3 +20,9 @@ keystore.properties
 # Logs & temporary files
 *.log
 *.hprof
+
+# Release APKs & mapping files (keep local signed builds off git)
+app/release/
+*.apk
+*.aab
+app/build/outputs/
