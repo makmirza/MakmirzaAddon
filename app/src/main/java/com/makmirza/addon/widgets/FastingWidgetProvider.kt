@@ -12,6 +12,7 @@ import android.widget.RemoteViews
 import com.makmirza.addon.R
 import com.makmirza.addon.data.AddonPrefsRepository
 import com.makmirza.addon.data.FastingStore
+import com.makmirza.addon.engines.DietPlanEngine
 import com.makmirza.addon.engines.TasbeehFeedback
 import com.makmirza.addon.engines.TasbeehMilestone
 import com.makmirza.addon.renderers.FastingRingRenderer
@@ -45,8 +46,13 @@ class FastingWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val settings = runBlocking { AddonPrefsRepository.getSnapshot(context) }
             val state = runBlocking { FastingStore.getSnapshot(context) }
-            val progress = state.progressFraction()
+            val ramadanWin = if (state.ramadanMode) {
+                DietPlanEngine.computeRamadanWindow(settings.lat, settings.lon, state)
+            } else null
+
+            val progress = if (ramadanWin != null) ramadanWin.progressFraction else state.progressFraction()
             val preset = state.preset()
+            val hrs = state.effectiveTargetHours()
             val ringBmp = FastingRingRenderer.renderRing(progress, state.isFasting)
 
             val glassBg = when (settings.glassLevel) {
@@ -71,19 +77,35 @@ class FastingWidgetProvider : AppWidgetProvider() {
             )
 
             val pctInt = (progress * 100f).roundToInt()
-            val hrs = preset.hours
-            val badgeText = if (settings.isArabic) {
-                "صيام " + preset.labelAr
+
+            val badgeText = if (ramadanWin != null) {
+                if (settings.isArabic) "رمضان • المغرب ${ramadanWin.maghribFormatted}"
+                else "RAMADAN • ${ramadanWin.maghribFormatted}"
             } else {
-                "FAST " + preset.labelEn
+                if (settings.isArabic) "صيام ${if (preset == com.makmirza.addon.data.FastingPreset.CUSTOM) "${hrs}س" else preset.labelAr}"
+                else "IF ${if (preset == com.makmirza.addon.data.FastingPreset.CUSTOM) "${hrs}h" else preset.labelEn}"
             }
-            val pctText = if (state.isFasting) {
-                "$pctInt% | ${hrs}h"
-            } else if (settings.isArabic) {
-                "الهدف $hrs س"
+
+            val pctText = if (ramadanWin != null) {
+                if (state.isFasting) {
+                    if (ramadanWin.remainingMs <= 0L) {
+                        if (settings.isArabic) "حان الإفطار!" else "Iftar Time!"
+                    } else {
+                        "$pctInt% | ${ramadanWin.maghribFormatted}"
+                    }
+                } else {
+                    if (settings.isArabic) "المغرب ${ramadanWin.maghribFormatted}" else "Maghrib ${ramadanWin.maghribFormatted}"
+                }
             } else {
-                "Goal ${hrs}h"
+                if (state.isFasting) {
+                    "$pctInt% | ${hrs}h"
+                } else if (settings.isArabic) {
+                    "الهدف $hrs س"
+                } else {
+                    "Goal ${hrs}h"
+                }
             }
+
             val btnText = if (state.isFasting) {
                 if (settings.isArabic) "إنهاء الصيام" else "End Fast"
             } else {
@@ -99,11 +121,21 @@ class FastingWidgetProvider : AppWidgetProvider() {
                     setTextViewText(R.id.btn_fasting_toggle, btnText)
 
                     if (state.isFasting) {
-                        val elapsed = state.elapsedMillis()
                         setViewVisibility(R.id.chrono_fasting, View.VISIBLE)
                         setViewVisibility(R.id.tv_fasting_idle, View.GONE)
-                        setChronometerCountDown(R.id.chrono_fasting, false)
-                        setChronometer(R.id.chrono_fasting, SystemClock.elapsedRealtime() - elapsed, "%s", true)
+                        if (ramadanWin != null) {
+                            setChronometerCountDown(R.id.chrono_fasting, true)
+                            setChronometer(
+                                R.id.chrono_fasting,
+                                SystemClock.elapsedRealtime() + ramadanWin.remainingMs,
+                                "%s",
+                                ramadanWin.remainingMs > 0L
+                            )
+                        } else {
+                            val elapsed = state.elapsedMillis()
+                            setChronometerCountDown(R.id.chrono_fasting, false)
+                            setChronometer(R.id.chrono_fasting, SystemClock.elapsedRealtime() - elapsed, "%s", true)
+                        }
                     } else {
                         setViewVisibility(R.id.chrono_fasting, View.GONE)
                         setViewVisibility(R.id.tv_fasting_idle, View.VISIBLE)

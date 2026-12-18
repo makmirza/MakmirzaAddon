@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.makmirza.addon.R
@@ -21,10 +23,12 @@ import com.makmirza.addon.engines.PrayerPhaseEngine
 import com.makmirza.addon.engines.PrayerPhaseSnapshot
 import com.makmirza.addon.engines.PrayerRingerManager
 import com.makmirza.addon.engines.PrayerSoundMode
+import com.makmirza.addon.engines.RingerSwitchResult
 import com.makmirza.addon.ui.MainActivity
 import com.makmirza.addon.widgets.PrayerQiblahWidgetProvider
 import kotlinx.coroutines.runBlocking
 import java.util.Calendar
+import java.util.concurrent.atomic.AtomicBoolean
 
 class PrayerTransitionReceiver : BroadcastReceiver() {
 
@@ -40,15 +44,55 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                 return
             }
             else -> {
+                val pending = goAsync()
+                val finished = AtomicBoolean(false)
+                fun finishSafe() {
+                    if (finished.compareAndSet(false, true)) {
+                        try { pending.finish() } catch (_: Throwable) { }
+                    }
+                }
+                // Guaranteed safety timeout under Android's 10-second BroadcastReceiver limit
+                Handler(Looper.getMainLooper()).postDelayed({ finishSafe() }, 8500L)
+
                 val eventType = intent?.getStringExtra(EXTRA_EVENT_TYPE) ?: ""
                 val prayerIdx = intent?.getIntExtra(EXTRA_PRAYER_IDX, -1) ?: -1
-                handlePhaseEvent(context, eventType, prayerIdx)
+                val waitForAudio = handlePhaseEvent(context, eventType, prayerIdx) {
+                    finishSafe()
+                }
                 PrayerQiblahWidgetProvider.updateAll(context)
+                if (!waitForAudio) {
+                    finishSafe()
+                }
             }
         }
     }
 
-    private fun handlePhaseEvent(context: Context, eventType: String, prayerIdx: Int) {
+    private fun shouldFireEventOnce(context: Context, eventType: String, prayerIdx: Int): Boolean {
+        if (eventType.isBlank() || prayerIdx !in 0..4) return true
+        val cal = Calendar.getInstance()
+        val dayKey = cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
+        val token = "${dayKey}_${eventType}_${prayerIdx}"
+        val prefs = context.getSharedPreferences("makmirza_prayer_alarm_dedup", Context.MODE_PRIVATE)
+        val lastToken = prefs.getString("last_token", "")
+        val lastTime = prefs.getLong("last_time_ms", 0L)
+        val now = System.currentTimeMillis()
+        if (token == lastToken && (now - lastTime) < 20 * 60 * 1000L) {
+            return false
+        }
+        prefs.edit().putString("last_token", token).putLong("last_time_ms", now).apply()
+        return true
+    }
+
+    private fun handlePhaseEvent(
+        context: Context,
+        eventType: String,
+        prayerIdx: Int,
+        onAudioDone: () -> Unit
+    ): Boolean {
+        if (eventType == EVENT_ADHAN_START || eventType == EVENT_IQAMAH_START) {
+            if (!shouldFireEventOnce(context, eventType, prayerIdx)) return false
+        }
+
         val settings = runBlocking { AddonPrefsRepository.getSnapshot(context) }
         val rem = runBlocking { PrayerReminderStore.getSnapshot(context) }
         val mode = rem.soundMode()
@@ -72,13 +116,18 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                         useSystemAlertSound = (mode == PrayerSoundMode.ALERT),
                         showStopAction = (mode == PrayerSoundMode.MP3_AUDIO || mode == PrayerSoundMode.VOICE_MALE || mode == PrayerSoundMode.VOICE_FEMALE)
                     )
-                    PrayerAudioEngine.playPrayerReminder(
-                        context = context,
-                        mode = mode,
-                        prayerIndex = prayerIdx,
-                        isIqamah = false,
-                        isArabic = settings.isArabic
-                    )
+                    if (mode == PrayerSoundMode.MP3_AUDIO || mode == PrayerSoundMode.VOICE_MALE || mode == PrayerSoundMode.VOICE_FEMALE) {
+                        PrayerAudioEngine.playPrayerReminder(
+                            context = context,
+                            mode = mode,
+                            prayerIndex = prayerIdx,
+                            isIqamah = false,
+                            isArabic = settings.isArabic,
+                            playThroughVibrate = false,
+                            onFinished = onAudioDone
+                        )
+                        return true
+                    }
                 }
             }
 
@@ -86,13 +135,23 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                 val shouldVibrate = rem.autoVibrateDuringPrayer && (prayerIdx !in 0..4 || rem.isPrayerEnabled(prayerIdx))
                 val shouldNotify = prayerIdx in 0..4 && rem.isPrayerEnabled(prayerIdx) && rem.iqamahReminderEnabled && mode != PrayerSoundMode.OFF
 
+                // Switch system Ringer Volume Mode -> VIBRATE synchronously BEFORE returning!
+                val vibrateResult = if (shouldVibrate) {
+                    PrayerRingerManager.enterPrayerVibrate(context)
+                } else {
+                    RingerSwitchResult.ALREADY_VIBRATE_OR_SILENT
+                }
+                val didSwitchToVibrate = (vibrateResult == RingerSwitchResult.SWITCHED_TO_VIBRATE)
+
                 if (shouldNotify) {
                     val pName = if (settings.isArabic) PrayerPhaseEngine.prayerNameAr(prayerIdx) else PrayerPhaseEngine.prayerNameEn(prayerIdx)
                     val title = PrayerPhaseEngine.iqamahBanner(settings.isArabic)
+                    val suffixAr = if (didSwitchToVibrate) " • وضع الصوت الآن: اهتزاز لمدة ١٥ دقيقة" else ""
+                    val suffixEn = if (didSwitchToVibrate) " • Volume mode: Vibrate for 15 min" else ""
                     val body = if (settings.isArabic) {
-                        "ستقام صلاة $pName الآن" + if (shouldVibrate) " • تم تحويل الهاتف إلى الاهتزاز لمدة ١٥ دقيقة" else ""
+                        "ستقام صلاة $pName الآن$suffixAr"
                     } else {
-                        "Iqamah for $pName is now" + if (shouldVibrate) " • Phone set to vibrate for 15 min" else ""
+                        "Iqamah for $pName is now$suffixEn"
                     }
                     postPrayerNotification(
                         context = context,
@@ -103,20 +162,19 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                         useSystemAlertSound = (mode == PrayerSoundMode.ALERT),
                         showStopAction = (mode == PrayerSoundMode.MP3_AUDIO || mode == PrayerSoundMode.VOICE_MALE || mode == PrayerSoundMode.VOICE_FEMALE)
                     )
-                    PrayerAudioEngine.playPrayerReminder(
-                        context = context,
-                        mode = mode,
-                        prayerIndex = prayerIdx,
-                        isIqamah = true,
-                        isArabic = settings.isArabic,
-                        onFinished = {
-                            if (shouldVibrate) {
-                                PrayerRingerManager.enterPrayerVibrate(context)
-                            }
-                        }
-                    )
-                } else if (shouldVibrate) {
-                    PrayerRingerManager.enterPrayerVibrate(context)
+                    if (mode == PrayerSoundMode.MP3_AUDIO || mode == PrayerSoundMode.VOICE_MALE || mode == PrayerSoundMode.VOICE_FEMALE) {
+                        // Since phone was Ringing before we just switched it to Vibrate, play Iqamah cleanly on media/alarm stream
+                        PrayerAudioEngine.playPrayerReminder(
+                            context = context,
+                            mode = mode,
+                            prayerIndex = prayerIdx,
+                            isIqamah = true,
+                            isArabic = settings.isArabic,
+                            playThroughVibrate = didSwitchToVibrate,
+                            onFinished = onAudioDone
+                        )
+                        return true
+                    }
                 }
             }
 
@@ -124,6 +182,7 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                 PrayerRingerManager.restoreSoundIfChangedByApp(context)
             }
         }
+        return false
     }
 
     private fun handleDuhaReminder(context: Context) {
@@ -158,7 +217,6 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
             .build()
         nm.notify(NOTIF_ID_DUHA, notif)
 
-        // Reschedule for tomorrow
         PrayerQiblahWidgetProvider.updateAll(context)
     }
 
@@ -231,6 +289,25 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
         private const val EVENT_IQAMAH_START = "IQAMAH_START"
         private const val EVENT_IQAMAH_END = "IQAMAH_END"
 
+        fun canScheduleExact(context: Context): Boolean {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.canScheduleExactAlarms() else true
+        }
+
+        private fun scheduleAlarmExactOrIdle(context: Context, am: AlarmManager, triggerAt: Long, pi: PendingIntent) {
+            try {
+                if (canScheduleExact(context)) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                }
+            } catch (_: Throwable) {
+                try {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                } catch (_: Throwable) { }
+            }
+        }
+
         fun ensureChannels(context: Context, nm: NotificationManager, isArabic: Boolean) {
             val alertCh = NotificationChannel(
                 CHANNEL_PRAYER_ALERT,
@@ -241,11 +318,11 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
             }
             val voiceCh = NotificationChannel(
                 CHANNEL_PRAYER_VOICE,
-                if (isArabic) "تذكير الصلاة الصوتي / MP3" else "Prayer Voice & Audio Reminders",
+                if (isArabic) "تذكير الصلاة الصوتي / تكبيرات" else "Prayer Voice & Audio Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 setSound(null, null)
-                description = if (isArabic) "إشعارات الأذان والإقامة بالصوت المدمج أو النطق" else "Silent banner paired with voice TTS or bundled MP3 audio"
+                description = if (isArabic) "إشعارات الأذان والإقامة بالتكبيرات أو النطق" else "Silent banner paired with voice TTS or bundled MP3 audio"
             }
             val duhaCh = NotificationChannel(
                 CHANNEL_DUHA,
@@ -276,10 +353,9 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                 context, 707, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val triggerAt = (snap.nextTransitionMs + 1000L).coerceAtLeast(System.currentTimeMillis() + 5000L)
-            try {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-            } catch (_: Throwable) { }
+            // +1500ms ensures PrayerPhaseEngine.evaluate() has cleanly crossed the boundary on wakeup
+            val triggerAt = (snap.nextTransitionMs + 1500L).coerceAtLeast(System.currentTimeMillis() + 6000L)
+            scheduleAlarmExactOrIdle(context, am, triggerAt, pi)
         }
 
         fun scheduleDuha(context: Context, duhaMinOfDay: Int, enabled: Boolean) {
@@ -303,12 +379,9 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                     add(Calendar.DAY_OF_YEAR, 1)
                 }
             }
-            try {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
-            } catch (_: Throwable) { }
+            scheduleAlarmExactOrIdle(context, am, cal.timeInMillis, pi)
         }
 
-        // Kept for backward compatibility
         fun scheduleNext(context: Context, remainingMillis: Long) {
             if (remainingMillis <= 0L) return
             val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -317,9 +390,7 @@ class PrayerTransitionReceiver : BroadcastReceiver() {
                 Intent(context, PrayerTransitionReceiver::class.java).apply { action = ACTION_PRAYER_PHASE },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            try {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + remainingMillis + 2500L, pi)
-            } catch (_: Throwable) { }
+            scheduleAlarmExactOrIdle(context, am, System.currentTimeMillis() + remainingMillis + 2500L, pi)
         }
     }
 }

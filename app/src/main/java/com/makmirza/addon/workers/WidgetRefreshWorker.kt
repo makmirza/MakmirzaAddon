@@ -11,9 +11,11 @@ import androidx.work.WorkerParameters
 import com.makmirza.addon.data.AddonPrefsRepository
 import com.makmirza.addon.engines.MoeCalendarSyncEngine
 import com.makmirza.addon.engines.WeatherEngine
+import com.makmirza.addon.receivers.MedicationAlarmReceiver
 import com.makmirza.addon.receivers.QuranReminderReceiver
 import com.makmirza.addon.widgets.AthkarWidgetProvider
 import com.makmirza.addon.widgets.FastingWidgetProvider
+import com.makmirza.addon.widgets.MedicationWidgetProvider
 import com.makmirza.addon.widgets.IslamicHolidayWidgetProvider
 import com.makmirza.addon.widgets.NightSolarWidgetProvider
 import com.makmirza.addon.widgets.PrayerQiblahWidgetProvider
@@ -57,6 +59,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             try { MoeCalendarSyncEngine.sync(applicationContext, settings.moeCalendarUrl) } catch (_: Throwable) { }
         }
         try { QuranReminderReceiver.scheduleAll(applicationContext) } catch (_: Throwable) { }
+        try { MedicationAlarmReceiver.scheduleNext(applicationContext) } catch (_: Throwable) { }
         refreshAllWidgets(applicationContext)
         return Result.success()
     }
@@ -72,6 +75,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             AthkarWidgetProvider.updateAll(context)
             NightSolarWidgetProvider.updateAll(context)
             FastingWidgetProvider.updateAll(context)
+            MedicationWidgetProvider.updateAll(context)
             QuranWidgetProvider.updateAll(context)
             WisdomWidgetProvider.updateAll(context)
             TelemetryWidgetProvider.updateAll(context)

@@ -1,6 +1,7 @@
 package com.makmirza.addon.data
 
 import android.content.Context
+import com.makmirza.addon.receivers.MedicationAlarmReceiver
 import com.makmirza.addon.receivers.QuranReminderReceiver
 import com.makmirza.addon.workers.WidgetRefreshWorker
 import org.json.JSONObject
@@ -25,6 +26,7 @@ object BackupManager {
             put("fasting", FastingStore.exportJson(context))
             put("athkar", AthkarStore.exportJson(context))
             put("wisdom", WisdomStore.exportJson(context))
+            put("medications", MedicationStore.exportJson(context))
         }
         return root.toString(2)
     }
@@ -46,8 +48,10 @@ object BackupManager {
             root.optJSONObject("fasting")?.let { FastingStore.importJson(context, it) }
             root.optJSONObject("athkar")?.let { AthkarStore.importJson(context, it) }
             root.optJSONObject("wisdom")?.let { WisdomStore.importJson(context, it) }
+            root.optJSONObject("medications")?.let { MedicationStore.importJson(context, it) }
 
             try { QuranReminderReceiver.scheduleAll(context) } catch (_: Throwable) { }
+            try { MedicationAlarmReceiver.scheduleNext(context) } catch (_: Throwable) { }
             WidgetRefreshWorker.refreshAllWidgets(context)
 
             val ts = root.optString("exportedAt", "").take(10)

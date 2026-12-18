@@ -265,6 +265,9 @@ fun AboutTab(settings: AddonSettings) {
         }
     }
 
+    // 1b. Shared Location & 10-City Picker (Synced with Weather, Prayer & Qiblah)
+    SharedLocationCard(settings = settings)
+
     // 2. Luxury Developer Signature Card
     Column(
         modifier = Modifier

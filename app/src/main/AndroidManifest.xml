@@ -8,11 +8,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <queries>
         <package android:name="com.makmirza.fontpack.thuluth" />
+            <package android:name="com.google.android.apps.bard" />
     </queries>
 
     <application
@@ -144,5 +146,30 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/ota_file_paths" />
         </provider>
+
+        <activity
+            android:name=".ui.MedicationActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+
+        <receiver
+            android:name=".widgets.MedicationWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_medication_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/medication_info" />
+        </receiver>
+
+        <receiver
+            android:name=".receivers.MedicationAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.makmirza.addon.MEDICATION_REMINDER" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

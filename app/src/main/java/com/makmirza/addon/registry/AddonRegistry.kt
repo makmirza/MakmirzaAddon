@@ -3,6 +3,7 @@ package com.makmirza.addon.registry
 import android.appwidget.AppWidgetProvider
 import com.makmirza.addon.widgets.AthkarWidgetProvider
 import com.makmirza.addon.widgets.FastingWidgetProvider
+import com.makmirza.addon.widgets.MedicationWidgetProvider
 import com.makmirza.addon.widgets.IslamicHolidayWidgetProvider
 import com.makmirza.addon.widgets.NightSolarWidgetProvider
 import com.makmirza.addon.widgets.PrayerQiblahWidgetProvider
@@ -57,10 +58,13 @@ object AddonRegistry {
             "Ramadan, Qadr, Eids, Ashura, Isra & Mi'raj, 15 Sha'ban",
             "رمضان والقدر والعيدين وعاشوراء والإسراء والمعراج", "2x2", IslamicHolidayWidgetProvider::class.java),
         AddonDescriptor("fasting_chrono", "Fasting, Hydration & Supps", "حلقة الصيام والترطيب والمكملات",
-            "16:8, OMAD & Sunnah tracker with fasting-synced water & supplement check-in",
-            "متابعة الصيام المتقطع وصيام السنة مع الترطيب والمكملات اليومية", "2x2", FastingWidgetProvider::class.java),
+            "Intermittent fasting, Ramadan Maghrib countdown, smart diet planner & hydration",
+            "مؤقّت الصيام المتقطع ووضع رمضان مع خطة الدايت والترطيب اليومي", "2x2", FastingWidgetProvider::class.java),
         AddonDescriptor("device_telemetry", "Device Telemetry Analog Gauges", "عدادات أداء الجهاز السويسرية",
             "Battery, Temp, tap-to-clean Storage & RAM dials + Flashlight Torch",
-            "عدادات البطارية والحرارة وتنظيف التخزين والذاكرة بلمسة مع الكشاف", "4x1", TelemetryWidgetProvider::class.java)
+            "عدادات البطارية والحرارة وتنظيف التخزين والذاكرة بلمسة مع الكشاف", "4x1", TelemetryWidgetProvider::class.java),
+        AddonDescriptor("medications", "Medication Dose Countdown", "تذكير وجدول الأدوية",
+            "Privacy-safe next-dose timer, day courses, Stop/Renew & exact alerts",
+            "عد تنازلي خاص للجرعة القادمة، مدة بالأيام، إيقاف وتجديد وتنبيهات دقيقة", "2x2", MedicationWidgetProvider::class.java)
     )
 }

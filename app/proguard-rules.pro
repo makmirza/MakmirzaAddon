@@ -27,3 +27,6 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 -keep class com.makmirza.addon.engines.OtaUpdateManager { *; }
+
+-keep class com.makmirza.addon.widgets.MedicationWidgetProvider { *; }
+-keep class com.makmirza.addon.receivers.MedicationAlarmReceiver { *; }

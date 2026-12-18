@@ -531,7 +531,9 @@ private fun AddCustomEventDialog(
                     onValueChange = { title = it },
                     label = { Text(if (isArabic) "اسم الحدث أو المناسبة" else "Event Name") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                 )
 
                 DialogStepper(if (isArabic) "السنة" else "Year", "$year",

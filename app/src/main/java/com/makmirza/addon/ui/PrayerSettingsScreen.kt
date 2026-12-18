@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -79,6 +80,7 @@ import com.makmirza.addon.engines.PrayerCalculator
 import com.makmirza.addon.engines.PrayerPhase
 import com.makmirza.addon.engines.PrayerPhaseEngine
 import com.makmirza.addon.engines.PrayerRingerManager
+import com.makmirza.addon.engines.RingerSwitchResult
 import com.makmirza.addon.engines.PrayerSoundMode
 import com.makmirza.addon.receivers.PrayerTransitionReceiver
 import com.makmirza.addon.widgets.PrayerQiblahWidgetProvider
@@ -101,12 +103,16 @@ fun PrayerFullTab(settings: AddonSettings) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val remSettings by PrayerReminderStore.flow(context).collectAsState(initial = PrayerReminderSettings())
-    var hasDndAccess by remember { mutableStateOf(PrayerRingerManager.hasPolicyAccess(context)) }
+    var ringerModeLabel by remember(settings.isArabic) { mutableStateOf(PrayerRingerManager.currentModeLabel(context, settings.isArabic)) }
+    var oemBlockedVibrate by remember { mutableStateOf(false) }
+    var exactAlarmOk by remember { mutableStateOf(PrayerTransitionReceiver.canScheduleExact(context)) }
 
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                hasDndAccess = PrayerRingerManager.hasPolicyAccess(context)
+                ringerModeLabel = PrayerRingerManager.currentModeLabel(context, settings.isArabic)
+                exactAlarmOk = PrayerTransitionReceiver.canScheduleExact(context)
+                if (PrayerRingerManager.hasPolicyAccess(context)) oemBlockedVibrate = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(obs)
@@ -422,7 +428,7 @@ fun PrayerFullTab(settings: AddonSettings) {
             )
         }
 
-        // Auto-Vibrate During Prayer (15 min) + Safe Sound Restore
+        // Volume Mode Control: Ring <-> Vibrate During Prayer (15 min) — NO Do Not Disturb
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -432,7 +438,7 @@ fun PrayerFullTab(settings: AddonSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Icon(Icons.Rounded.Vibration, contentDescription = null, tint = Color(0xFFD4AF37), modifier = Modifier.size(16.dp))
                     Text(
-                        text = if (settings.isArabic) "كتم الصوت أثناء الصلاة (١٥ دقيقة)" else "Auto-Vibrate During Prayer (15 min)",
+                        text = if (settings.isArabic) "تحويل وضع الصوت للاهتزاز أثناء الصلاة (١٥ دقيقة)" else "Switch Volume to Vibrate for Prayer (15 min)",
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
@@ -440,9 +446,9 @@ fun PrayerFullTab(settings: AddonSettings) {
                 }
                 Text(
                     text = if (settings.isArabic) {
-                        "يحوّل الهاتف للاهتزاز عند الإقامة ثم يعيد الصوت بعد ١٥ دقيقة (ولا يعيده إذا كان صامتاً من قبل)"
+                        "يحوّل وضع الرنين في النظام إلى اهتزاز عند الإقامة ويعيده للرنين بعد ١٥ دقيقة (ولا يفعّل عدم الإزعاج، ولا يغيّره إذا كان اهتزازاً/صامتاً من قبل)"
                     } else {
-                        "Switches to vibrate at Iqamah and restores sound after 15m (skipped if already muted/vibrate)"
+                        "Switches system ringer (Ring -> Vibrate) at Iqamah and restores Ring after 15m (does not use DND; skipped if already vibrate/silent)"
                     },
                     color = Color(0xFF94A3B8),
                     fontSize = 10.5.sp,
@@ -456,16 +462,72 @@ fun PrayerFullTab(settings: AddonSettings) {
                         PrayerReminderStore.setAutoVibrateDuringPrayer(context, on)
                         PrayerQiblahWidgetProvider.updateAll(context)
                     }
-                    if (on && !hasDndAccess) {
-                        try {
-                            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                        } catch (_: Throwable) { }
-                    }
+                    ringerModeLabel = PrayerRingerManager.currentModeLabel(context, settings.isArabic)
                 }
             )
         }
 
-        if (remSettings.autoVibrateDuringPrayer && !hasDndAccess) {
+        // Live System Volume Mode Indicator + 1-Tap Ring <-> Vibrate Test
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x22000000))
+                .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (settings.isArabic) "وضع الصوت الحالي: $ringerModeLabel" else "System Volume Mode: $ringerModeLabel",
+                color = Color(0xFFFFE699),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Button(
+                onClick = {
+                    val res = PrayerRingerManager.testToggleRingVibrate(context)
+                    ringerModeLabel = PrayerRingerManager.currentModeLabel(context, settings.isArabic)
+                    when (res) {
+                        RingerSwitchResult.SWITCHED_TO_VIBRATE -> {
+                            oemBlockedVibrate = false
+                            Toast.makeText(
+                                context,
+                                if (settings.isArabic) "✓ تم التحويل إلى الاهتزاز — لاحظ أيقونة الاهتزاز بالأعلى" else "✓ Switched to Vibrate — check status bar icon",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        RingerSwitchResult.RESTORED_TO_RING -> {
+                            oemBlockedVibrate = false
+                            Toast.makeText(
+                                context,
+                                if (settings.isArabic) "✓ تم إعادة وضع الرنين" else "✓ Restored to Ring mode",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        RingerSwitchResult.BLOCKED_BY_SYSTEM -> {
+                            oemBlockedVibrate = true
+                            Toast.makeText(
+                                context,
+                                if (settings.isArabic) "نظام الهاتف يمنع تغيير وضع الصوت بدون إذن" else "Phone requires Sound Control permission to change ringer mode",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        else -> Unit
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E3A5F), contentColor = Color(0xFF7DD3FC)),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(
+                    text = if (settings.isArabic) "تجربة: اهتزاز ⇄ رنين" else "Test: Vibrate ⇄ Ring",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        if (oemBlockedVibrate) {
             Button(
                 onClick = {
                     try {
@@ -477,8 +539,30 @@ fun PrayerFullTab(settings: AddonSettings) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (settings.isArabic) "منح صلاحية التحكم بالصوت (عدم الإزعاج)" else "Grant Sound / Do Not Disturb Access",
+                    text = if (settings.isArabic) "السماح للنظام بتبديل وضع الصوت (رنين / اهتزاز)" else "Allow System Ringer Mode Switching",
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        if (!exactAlarmOk && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Button(
+                onClick = {
+                    try {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                        }
+                        context.startActivity(intent)
+                    } catch (_: Throwable) { }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0x38FBBF24), contentColor = Color(0xFFFDE68A)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = if (settings.isArabic) "تفعيل المنبهات الدقيقة لمنع تأخر الأذان والإقامة" else "Allow Exact Alarms for On-Time Adhan & Iqamah",
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
             }

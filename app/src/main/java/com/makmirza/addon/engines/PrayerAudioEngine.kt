@@ -2,6 +2,7 @@ package com.makmirza.addon.engines
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.Handler
@@ -30,12 +31,27 @@ object PrayerAudioEngine {
     private var mediaPlayer: MediaPlayer? = null
     private var tts: TextToSpeech? = null
 
+    private fun resolveAudioAttributes(context: Context, playThroughVibrate: Boolean): AudioAttributes {
+        val usage = if (playThroughVibrate) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val mediaVol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+            if (mediaVol > 0) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_ALARM
+        } else {
+            AudioAttributes.USAGE_NOTIFICATION
+        }
+        return AudioAttributes.Builder()
+            .setUsage(usage)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+    }
+
     fun playPrayerReminder(
         context: Context,
         mode: PrayerSoundMode,
         prayerIndex: Int,
         isIqamah: Boolean,
         isArabic: Boolean,
+        playThroughVibrate: Boolean = false,
         onFinished: () -> Unit = {}
     ) {
         val fired = AtomicBoolean(false)
@@ -47,17 +63,15 @@ object PrayerAudioEngine {
 
         when (mode) {
             PrayerSoundMode.OFF -> finishOnce()
-            PrayerSoundMode.ALERT -> {
-                mainHandler.postDelayed({ finishOnce() }, 1800L)
-            }
+            PrayerSoundMode.ALERT -> mainHandler.postDelayed({ finishOnce() }, 1200L)
             PrayerSoundMode.VOICE_MALE -> {
                 val text = if (isIqamah) {
                     PrayerPhaseEngine.iqamahAnnouncement(prayerIndex, isArabic)
                 } else {
                     PrayerPhaseEngine.adhanAnnouncement(prayerIndex, isArabic)
                 }
-                mainHandler.postDelayed({ finishOnce() }, 12_000L)
-                speakTts(context, text, isArabic, female = false, onFinished = ::finishOnce)
+                mainHandler.postDelayed({ finishOnce() }, 8500L)
+                speakTts(context, text, isArabic, female = false, playThroughVibrate = playThroughVibrate, onFinished = ::finishOnce)
             }
             PrayerSoundMode.VOICE_FEMALE -> {
                 val text = if (isIqamah) {
@@ -65,28 +79,28 @@ object PrayerAudioEngine {
                 } else {
                     PrayerPhaseEngine.adhanAnnouncement(prayerIndex, isArabic)
                 }
-                mainHandler.postDelayed({ finishOnce() }, 12_000L)
-                speakTts(context, text, isArabic, female = true, onFinished = ::finishOnce)
+                mainHandler.postDelayed({ finishOnce() }, 8500L)
+                speakTts(context, text, isArabic, female = true, playThroughVibrate = playThroughVibrate, onFinished = ::finishOnce)
             }
             PrayerSoundMode.MP3_AUDIO -> {
                 val resId = if (isIqamah) R.raw.iqamah else R.raw.azan_takbir
-                mainHandler.postDelayed({ finishOnce() }, 45_000L)
-                playRawMp3(context, resId, onFinished = ::finishOnce)
+                mainHandler.postDelayed({ finishOnce() }, 8500L)
+                playRawMp3(context, resId, playThroughVibrate = playThroughVibrate, onFinished = ::finishOnce)
             }
         }
     }
 
-    fun playRawMp3(context: Context, rawResId: Int, onFinished: () -> Unit = {}) {
+    fun playRawMp3(
+        context: Context,
+        rawResId: Int,
+        playThroughVibrate: Boolean = false,
+        onFinished: () -> Unit = {}
+    ) {
         stopAll()
         val appCtx = context.applicationContext
         try {
             val mp = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
+                setAudioAttributes(resolveAudioAttributes(appCtx, playThroughVibrate))
             }
             appCtx.resources.openRawResourceFd(rawResId)?.use { afd ->
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
@@ -115,7 +129,14 @@ object PrayerAudioEngine {
         }
     }
 
-    fun speakTts(context: Context, text: String, isArabic: Boolean, female: Boolean, onFinished: () -> Unit = {}) {
+    fun speakTts(
+        context: Context,
+        text: String,
+        isArabic: Boolean,
+        female: Boolean,
+        playThroughVibrate: Boolean = false,
+        onFinished: () -> Unit = {}
+    ) {
         stopAll()
         val appCtx = context.applicationContext
         var engineRef: TextToSpeech? = null
@@ -155,12 +176,7 @@ object PrayerAudioEngine {
                     active.setPitch(if (female) 1.15f else 0.88f)
                 }
                 active.setSpeechRate(0.95f)
-                active.setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
+                active.setAudioAttributes(resolveAudioAttributes(appCtx, playThroughVibrate))
                 active.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) {

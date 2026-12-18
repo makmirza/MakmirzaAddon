@@ -85,6 +85,7 @@ class TasbeehBlackActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
+            MakmirzaDarkTheme {
             val settings by AddonPrefsRepository.flow(this).collectAsState(initial = AddonSettings())
             val state by TasbeehStore.flow(this).collectAsState(initial = TasbeehState())
 
@@ -139,6 +140,8 @@ class TasbeehBlackActivity : ComponentActivity() {
                 },
                 onClose = { finish() }
             )
+        
+            }
         }
     }
 

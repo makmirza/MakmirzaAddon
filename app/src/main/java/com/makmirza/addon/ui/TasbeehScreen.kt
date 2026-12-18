@@ -367,14 +367,18 @@ fun TasbeehHubTab(settings: AddonSettings) {
                         value = text,
                         onValueChange = { text = it },
                         label = { Text(if (settings.isArabic) "نص الذكر" else "Zikr Phrase") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                     )
                     OutlinedTextField(
                         value = targetStr,
                         onValueChange = { targetStr = it.filter { ch -> ch.isDigit() } },
                         label = { Text(if (settings.isArabic) "العدد المستهدف (الافتراضي ١٠٠)" else "Target Count (Default 100)") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                     )
                 }
             },
@@ -418,7 +422,9 @@ fun TasbeehHubTab(settings: AddonSettings) {
                         onValueChange = { targetStr = it.filter { ch -> ch.isDigit() } },
                         label = { Text(if (settings.isArabic) "عدد مخصص" else "Custom Target") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                     )
                 }
             },

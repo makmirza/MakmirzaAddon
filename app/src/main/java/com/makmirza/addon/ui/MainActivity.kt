@@ -108,11 +108,14 @@ class MainActivity : ComponentActivity() {
         selectedTabState.intValue = (intent?.getIntExtra("tab", 0) ?: 0).coerceIn(0, 11)
         podSectionState.intValue = (intent?.getIntExtra("podSection", 0) ?: 0).coerceIn(0, 1)
         setContent {
+            MakmirzaDarkTheme {
             MakmirzaAddonRoot(
                 selectedTab = selectedTabState.intValue,
                 podSection = podSectionState.intValue,
                 onSelectTab = { selectedTabState.intValue = it }
             )
+        
+            }
         }
     }
 
@@ -246,7 +249,7 @@ fun MakmirzaAddonRoot(selectedTab: Int, podSection: Int, onSelectTab: (Int) -> U
                             .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(14.dp))
                             .clickable { onSelectTab(1) }
                             .padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -265,6 +268,7 @@ fun MakmirzaAddonRoot(selectedTab: Int, podSection: Int, onSelectTab: (Int) -> U
                                 fontSize = 10.5.sp
                             )
                         }
+                        GpsLocation3DButton(settings = settings, compact = true)
                         Text(
                             text = "${liveWx.tempC}°",
                             color = Color(0xFFFFE082),

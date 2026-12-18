@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makmirza.addon.data.AddonPrefsRepository
@@ -116,8 +117,10 @@ fun WeatherDetailTab(settings: AddonSettings) {
                     Text(
                         text = "${settings.activeCityName()}  (${savedCities.size}/10)",
                         color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, tint = Color(0xFF94A3B8))
@@ -167,6 +170,8 @@ fun WeatherDetailTab(settings: AddonSettings) {
                 }
             }
         }
+
+        GpsLocation3DButton(settings = settings, compact = true)
 
         Button(
             onClick = {
@@ -522,7 +527,9 @@ private fun AddCityDialog(isArabic: Boolean, onDismiss: () -> Unit, onAdd: (City
                         onValueChange = { query = it },
                         label = { Text(if (isArabic) "اسم المدينة (مثال: لندن، دبي)" else "City name (e.g. London, Dubai)") },
                         singleLine = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                     )
                     IconButton(onClick = {
                         scope.launch {

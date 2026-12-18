@@ -244,7 +244,9 @@ fun QuranKhatmahTab(settings: AddonSettings) {
                 },
                 label = { Text(if (settings.isArabic) "آية (1-${surah.ayahCount})" else "Ayah (1-${surah.ayahCount})", fontSize = 10.5.sp) },
                 singleLine = true,
-                modifier = Modifier.weight(0.85f)
+                modifier = Modifier.weight(0.85f),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
             )
         }
 
@@ -329,7 +331,9 @@ fun QuranKhatmahTab(settings: AddonSettings) {
                 },
                 label = { Text(if (settings.isArabic) "أيام" else "Days", fontSize = 10.sp) },
                 singleLine = true,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
             )
         }
 
@@ -563,7 +567,9 @@ fun QuranKhatmahTab(settings: AddonSettings) {
                 },
                 label = { Text(if (settings.isArabic) "من آية" else "From Ayah", fontSize = 10.5.sp) },
                 singleLine = true,
-                modifier = Modifier.weight(0.85f)
+                modifier = Modifier.weight(0.85f),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
             )
         }
 
@@ -598,7 +604,9 @@ fun QuranKhatmahTab(settings: AddonSettings) {
                 },
                 label = { Text(if (settings.isArabic) "إلى آية" else "To Ayah", fontSize = 10.5.sp) },
                 singleLine = true,
-                modifier = Modifier.weight(0.85f)
+                modifier = Modifier.weight(0.85f),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
             )
         }
 

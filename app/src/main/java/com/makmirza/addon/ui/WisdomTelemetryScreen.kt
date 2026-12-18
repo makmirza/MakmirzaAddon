@@ -426,14 +426,18 @@ fun WisdomTelemetryTab(settings: AddonSettings) {
                         label = { Text(if (settings.isArabic) "النص (آية أو بيت شعر أو حكمة)" else "Arabic Verse, Poem, or Wisdom") },
                         minLines = 2,
                         maxLines = 4,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                     )
                     OutlinedTextField(
                         value = source,
                         onValueChange = { source = it },
                         label = { Text(if (settings.isArabic) "المصدر أو القائل" else "Source / Attribution") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White)
+        
                     )
                 }
             },
